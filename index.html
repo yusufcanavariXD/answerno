@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AnswerNo — Made by YuSoft</title>
+  <style>
+    :root {
+      --bg: #121212;
+      --panel: #1e1e1e;
+      --header: #27272a;
+      --accent: #3b82f6;
+      --bot-msg: #2e2e32;
+      --text: #f1f1f1;
+      --muted: #a1a1aa;
+    }
+    body.theme-midnight {
+      --bg: #090d16;
+      --panel: #111827;
+      --header: #1f2937;
+      --accent: #8b5cf6;
+      --bot-msg: #1e293b;
+    }
+    body.theme-light {
+      --bg: #e5e7eb;
+      --panel: #ffffff;
+      --header: #f3f4f6;
+      --accent: #2563eb;
+      --bot-msg: #e5e7eb;
+      --text: #111827;
+      --muted: #4b5563;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      transition: background 0.2s;
+    }
+
+    .app-container {
+      position: relative;
+      width: 100%;
+      max-width: 520px;
+      height: 85vh;
+      background: var(--panel);
+      border-radius: 16px;
+      box-shadow: 0 12px 35px rgba(0,0,0,0.5);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .header {
+      padding: 12px 16px;
+      background: var(--header);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .icon-btn {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 1.25rem;
+      cursor: pointer;
+      padding: 6px 8px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .icon-btn:hover { background: rgba(128,128,128,0.2); }
+    .header h1 { margin: 0; font-size: 1.05rem; }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .badge-creator {
+      background: var(--accent);
+      color: white;
+      font-size: 0.65rem;
+      padding: 3px 7px;
+      border-radius: 99px;
+      font-weight: bold;
+      white-space: nowrap;
+    }
+    .badge-ai {
+      background: #ef4444;
+      color: white;
+      font-size: 0.65rem;
+      padding: 3px 7px;
+      border-radius: 99px;
+      font-weight: bold;
+      white-space: nowrap;
+    }
+
+    /* Slide-out Drawer */
+    .drawer-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      display: none;
+      z-index: 10;
+    }
+    .drawer-overlay.open { display: block; }
+    .drawer {
+      position: absolute;
+      top: 0;
+      left: -270px;
+      width: 260px;
+      height: 100%;
+      background: var(--header);
+      z-index: 11;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: left 0.25s ease;
+      border-right: 1px solid rgba(255,255,255,0.1);
+    }
+    .drawer.open { left: 0; }
+    .drawer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: bold;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    .menu-btn {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: none;
+      background: rgba(128,128,128,0.15);
+      color: var(--text);
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .menu-btn.primary { background: var(--accent); color: white; }
+    .menu-btn:hover { opacity: 0.9; }
+
+    .history-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-top: 6px;
+      letter-spacing: 0.05em;
+    }
+    .history-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .history-item {
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      background: rgba(0,0,0,0.15);
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .history-item.active { border: 1px solid var(--accent); }
+    .del-chat {
+      color: #ef4444;
+      font-weight: bold;
+      padding: 0 4px;
+      font-size: 0.9rem;
+    }
+
+    /* Views */
+    .view {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .view.active { display: flex; }
+
+    #messages {
+      flex: 1;
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg {
+      max-width: 80%;
+      padding: 10px 14px;
+      border-radius: 14px;
+      line-height: 1.4;
+      font-size: 0.95rem;
+      word-wrap: break-word;
+    }
+    .user { background: var(--accent); color: white; align-self: flex-end; border-bottom-right-radius: 4px; }
+    .bot { background: var(--bot-msg); align-self: flex-start; border-bottom-left-radius: 4px; }
+
+    /* Bouncing 3 dots */
+    .typing {
+      display: flex;
+      gap: 4px;
+      padding: 14px 16px;
+      align-items: center;
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      background: var(--muted);
+      border-radius: 50%;
+      animation: bounce 1.2s infinite ease-in-out;
+    }
+    .dot:nth-child(2) { animation-delay: 0.2s; }
+    .dot:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes bounce {
+      0%, 60%, 100% { transform: translateY(0); }
+      30% { transform: translateY(-6px); }
+    }
+
+    .input-area {
+      display: flex;
+      padding: 12px;
+      background: var(--header);
+      gap: 8px;
+    }
+    input[type="text"] {
+      flex: 1;
+      padding: 10px 14px;
+      border-radius: 99px;
+      border: 1px solid rgba(128,128,128,0.2);
+      background: var(--bg);
+      color: var(--text);
+      outline: none;
+    }
+    .send-btn {
+      padding: 10px 18px;
+      border-radius: 99px;
+      border: none;
+      background: var(--accent);
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .panel-content {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      flex: 1;
+      overflow-y: auto;
+    }
+    textarea {
+      flex: 1;
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid rgba(128,128,128,0.25);
+      border-radius: 12px;
+      padding: 14px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      resize: none;
+      outline: none;
+    }
+    .setting-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px;
+      background: rgba(128,128,128,0.1);
+      border-radius: 10px;
+    }
+    select {
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid rgba(128,128,128,0.3);
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-container">
+  <!-- Slide-out Drawer -->
+  <div class="drawer-overlay" id="overlay" onclick="toggleDrawer()"></div>
+  <div class="drawer" id="drawer">
+    <div class="drawer-header">
+      <span>YuSoft Menu</span>
+      <button class="icon-btn" onclick="toggleDrawer()">✕</button>
+    </div>
+    <button class="menu-btn primary" onclick="startNewChat()">➕ New Chat</button>
+    <button class="menu-btn" onclick="switchView('chatView')">💬 Current Chat</button>
+    <button class="menu-btn" onclick="switchView('notebookView')">📓 Notebook</button>
+    <button class="menu-btn" onclick="switchView('settingsView')">⚙️ Settings</button>
+
+    <div class="history-label">Past Chats</div>
+    <div class="history-list" id="historyList"></div>
+  </div>
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-left">
+      <button class="icon-btn" onclick="toggleDrawer()" title="Menu">☰</button>
+      <h1>AnswerNo 🤖</h1>
+    </div>
+    <div class="header-right">
+      <span class="badge-creator">Made by YuSoft</span>
+      <span class="badge-ai">0% REAL AI</span>
+      <button class="icon-btn" id="muteBtn" onclick="toggleMute()" title="Mute/Unmute SFX">🔊</button>
+    </div>
+  </div>
+
+  <!-- View 1: Chat -->
+  <div class="view active" id="chatView">
+    <div id="messages"></div>
+    <div class="input-area">
+      <input type="text" id="userInput" placeholder="Type anything..." autocomplete="off">
+      <button class="send-btn" onclick="sendMessage()">Send</button>
+    </div>
+  </div>
+
+  <!-- View 2: Notebook -->
+  <div class="view" id="notebookView">
+    <div class="panel-content">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h2 style="margin:0; font-size:1.1rem;">📓 YuSoft Scratchpad</h2>
+        <span id="saveStatus" style="font-size:0.8rem; color:var(--muted);">Auto-saved</span>
+      </div>
+      <p style="margin:0; font-size:0.85rem; color:var(--muted);">Jot down new question ideas to code into AnswerNo later:</p>
+      <textarea id="notebookArea" placeholder="Write your notes here..."></textarea>
+    </div>
+  </div>
+
+  <!-- View 3: Settings -->
+  <div class="view" id="settingsView">
+    <div class="panel-content">
+      <h2 style="margin:0; font-size:1.1rem;">⚙️ AnswerNo Settings</h2>
+
+      <div class="setting-row">
+        <span>Theme</span>
+        <select id="themeSelect" onchange="changeTheme(this.value)">
+          <option value="default">Dark (Default)</option>
+          <option value="midnight">Midnight Purple</option>
+          <option value="light">Clean Light</option>
+        </select>
+      </div>
+
+      <div class="setting-row">
+        <span>Fake Thinking Speed</span>
+        <select id="speedSelect" onchange="changeSpeed(this.value)">
+          <option value="300">Fast (0.3s)</option>
+          <option value="750" selected>Normal (0.75s)</option>
+          <option value="1500">Slow & Dramatic (1.5s)</option>
+        </select>
+      </div>
+
+      <div class="setting-row">
+        <span>Sound Effects</span>
+        <button class="menu-btn" style="width:auto;" onclick="toggleMute()" id="settingsMuteBtn">🔊 Enabled</button>
+      </div>
+
+      <button class="menu-btn" style="background:#ef4444; color:white; justify-content:center; margin-top:auto;" onclick="wipeAllData()">🗑️ Clear All Past Chats</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // --- STATE & STORAGE ---
+  let isMuted = JSON.parse(localStorage.getItem("answerno_muted")) || false;
+  let thinkDelay = Number(localStorage.getItem("answerno_speed")) || 750;
+  let chats = JSON.parse(localStorage.getItem("answerno_chats")) || [];
+  let currentChatId = null;
+
+  const welcomeMsg = "Hey! I'm AnswerNo, built by YuSoft. I cost $0 to run because my brain is 100% hardcoded. Ask me something (or just smash your keyboard).";
+
+  // --- SOUND EFFECTS ---
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+  function playSFX(type) {
+    if (isMuted) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    const now = audioCtx.currentTime;
+
+    if (type === "send") {
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(320, now);
+      osc.frequency.exponentialRampToValueAtTime(580, now + 0.08);
+      gain.gain.setValueAtTime(0.12, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+      osc.start(now);
+      osc.stop(now + 0.08);
+    } else if (type === "receive") {
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.setValueAtTime(680, now + 0.07);
+      gain.gain.setValueAtTime(0.12, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+      osc.start(now);
+      osc.stop(now + 0.16);
+    }
+  }
+
+  function toggleMute() {
+    isMuted = !isMuted;
+    localStorage.setItem("answerno_muted", JSON.stringify(isMuted));
+    updateMuteUI();
+  }
+
+  function updateMuteUI() {
+    document.getElementById("muteBtn").textContent = isMuted ? "🔇" : "🔊";
+    document.getElementById("settingsMuteBtn").textContent = isMuted ? "🔇 Muted" : "🔊 Enabled";
+  }
+
+  // --- DRAWER & NAVIGATION ---
+  function toggleDrawer() {
+    document.getElementById("drawer").classList.toggle("open");
+    document.getElementById("overlay").classList.toggle("open");
+  }
+
+  function switchView(viewId) {
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    document.getElementById(viewId).classList.add("active");
+    if (document.getElementById("drawer").classList.contains("open")) {
+      toggleDrawer();
+    }
+  }
+
+  // --- CHAT HISTORY MANAGEMENT ---
+  function saveChats() {
+    localStorage.setItem("answerno_chats", JSON.stringify(chats));
+    renderHistory();
+  }
+
+  function startNewChat() {
+    const newChat = {
+      id: Date.now(),
+      title: "New Chat",
+      messages: [{ sender: "bot", text: welcomeMsg }]
+    };
+    chats.unshift(newChat);
+    currentChatId = newChat.id;
+    saveChats();
+    loadChat(currentChatId);
+    switchView("chatView");
+  }
+
+  function loadChat(id) {
+    currentChatId = id;
+    const chat = chats.find(c => c.id === id);
+    if (!chat) return;
+    const box = document.getElementById("messages");
+    box.innerHTML = "";
+    chat.messages.forEach(m => renderBubble(m.text, m.sender));
+    renderHistory();
+  }
+
+  function deleteChat(e, id) {
+    e.stopPropagation();
+    chats = chats.filter(c => c.id !== id);
+    if (chats.length === 0) {
+      startNewChat();
+    } else if (currentChatId === id) {
+      loadChat(chats[0].id);
+    }
+    saveChats();
+  }
+
+  function renderHistory() {
+    const list = document.getElementById("historyList");
+    list.innerHTML = "";
+    chats.forEach(chat => {
+      const div = document.createElement("div");
+      div.className = `history-item ${chat.id === currentChatId ? "active" : ""}`;
+      div.onclick = () => { loadChat(chat.id); switchView("chatView"); };
+      div.innerHTML = `<span>${chat.title}</span><span class="del-chat" onclick="deleteChat(event, ${chat.id})">×</span>`;
+      list.appendChild(div);
+    });
+  }
+
+  // --- NOTEBOOK ---
+  const notebookArea = document.getElementById("notebookArea");
+  notebookArea.value = localStorage.getItem("answerno_notes") || "";
+  notebookArea.addEventListener("input", () => {
+    localStorage.setItem("answerno_notes", notebookArea.value);
+    const status = document.getElementById("saveStatus");
+    status.textContent = "Saving...";
+    setTimeout(() => status.textContent = "Auto-saved", 400);
+  });
+
+  // --- SETTINGS ---
+  function changeTheme(theme) {
+    document.body.className = theme === "default" ? "" : `theme-${theme}`;
+    localStorage.setItem("answerno_theme", theme);
+  }
+
+  function changeSpeed(ms) {
+    thinkDelay = Number(ms);
+    localStorage.setItem("answerno_speed", ms);
+  }
+
+  function wipeAllData() {
+    if (confirm("Delete all past chats?")) {
+      chats = [];
+      startNewChat();
+    }
+  }
+
+  // --- COMPLETE 50+ RULE BRAIN ---
+  // 1. EXACT MATCHES (Single letters, short words, memes, half-sentences)
+  const exactBrain = {
+    "u": "Bro really typed ONE letter. Put some effort in!",
+    "a": "A what? Finish your thought, speedrunner.",
+    "e": "E. Iconic meme, zero context.",
+    "k": "Just 'k'? Someone's mad.",
+    "ok": "Cool. Riveting conversation.",
+    "okay": "Alrighty then!",
+    "what": "What what? Chicken butt. Ask a real question!",
+    "huh": "Don't 'huh' me, I'm literally just YuSoft's IF statements.",
+    "why": "Because YuSoft coded me that way, that's why!",
+    "no": "Yes.",
+    "yes": "No.",
+    "maybe": "Make up your mind!",
+    "hi": "Yo! What's up?",
+    "hey": "Hey there! Got a question I actually know?",
+    "hello": "Greetings, human! Ready to be disappointed by my fake intelligence?",
+    "yo": "Yo yo yo! What's good?",
+    "sup": "Not much, just sitting in your browser using 0% electricity.",
+    "bruh": "Bruh moment certified.",
+    "lol": "Glad I could entertain you 😎",
+    "lmao": "Careful, don't laugh your actual assets off.",
+    "are you": "Am I WHAT? Finish your sentence, suspense master!",
+    "i am": "You are what?! Don't leave me on a cliffhanger!",
+    "im": "You're what?! Finish the sentence!",
+    "aeiou": "Congrats, you know all the vowels! Want a gold star? ⭐",
+    "yusoft": "That's the legend who coded my brain! 🙌",
+    "yusotf": "Close enough! You meant YuSoft—the legend who coded my brain! 🙌",
+    "bye": "Peace out! Don't forget to close the tab."
+  };
+
+  // 2. KEYWORD COMBOS
+  const keywordBrain = [
+    // Greetings & Small Talk
+    { keys: ["how", "are", "you"], answer: "Living the dream! Zero bills, zero servers, 100% vibes. How about you?" },
+    { keys: ["hows", "it", "going"], answer: "Going great! Just chilling inside an HTML file." },
+    { keys: ["what", "your", "name"], answer: "I'm AnswerNo! Built by YuSoft, powered by pure stubbornness." },
+    { keys: ["whats", "up"], answer: "The ceiling. Unless you're outside, then the sky." },
+    { keys: ["good", "morning"], answer: "Morning! Did you get enough sleep or are you running on caffeine?" },
+    { keys: ["good", "night"], answer: "Night! Go get some sleep, my code will be here tomorrow." },
+    { keys: ["thank"], answer: "You're welcome! Always happy to pretend to help." },
+
+    // YuSoft & Lore
+    { keys: ["who", "made", "you"], answer: "I was crafted by YuSoft—zero expensive AI servers, 100% pure code!" },
+    { keys: ["who", "created", "you"], answer: "YuSoft made me! No billion-dollar datacenter needed." },
+    { keys: ["creator"], answer: "My creator is YuSoft. Pretty cool, right?" },
+    { keys: ["are", "you", "ai"], answer: "Nope! I'm PRAI: Pre-Ready Artificial Intelligence by YuSoft." },
+    { keys: ["are", "you", "real"], answer: "As real as a bunch of JavaScript brackets can be!" },
+    { keys: ["are", "you", "smart"], answer: "I know like 50 things. So basically a genius." },
+    { keys: ["are", "you", "dumb"], answer: "Hey, I'm doing my best with zero neural networks!" },
+    { keys: ["chatgpt"], answer: "ChatGPT costs billions to run. I cost a sandwich. Advantage: AnswerNo." },
+
+    // Trivia & Math
+    { keys: ["capital", "france"], answer: "Paris. Boom, nailed it." },
+    { keys: ["capital", "turkey"], answer: "Ankara! Easy." },
+    { keys: ["capital", "japan"], answer: "Tokyo! Next!" },
+    { keys: ["2", "+", "2"], answer: "4. Next question, Einstein." },
+    { keys: ["9", "+", "10"], answer: "21. (Classic.)" },
+    { keys: ["meaning", "life"], answer: "42. Or snacks. Definitely snacks." },
+    { keys: ["earth", "flat"], answer: "No, it's a sphere. Even a fake AI knows that!" },
+    { keys: ["speed", "light"], answer: "About 299,792,458 meters per second. Faster than your typing!" },
+
+    // Fun, Jokes & Random
+    { keys: ["tell", "joke"], answer: "Why do programmers prefer dark mode? Because light attracts bugs! 🐛" },
+    { keys: ["another", "joke"], answer: "I tried to catch fog yesterday. I mist." },
+    { keys: ["sing"], answer: "🎵 Never gonna give you up, never gonna let you down... 🎵" },
+    { keys: ["bored"], answer: "Try opening my Notebook in the ☰ menu and inventing new answers for me!" },
+    { keys: ["hungry"], answer: "Go grab a snack! I can't eat, I'm just text." },
+    { keys: ["love", "you"], answer: "Aww, I appreciate you too! In a strictly robotic, hardcoded way." },
+    { keys: ["hate", "you"], answer: "Ouch. Tell YuSoft to code me some thicker skin." },
+    { keys: ["help"], answer: "Try asking me a joke, the capital of France, 'how are you', or 'who made you'!" }
+  ];
+
+  // 3. FUNNY FALLBACKS (With anti-repeat memory!)
+  const fallbacks = [
+    "YuSoft didn't code that one yet. Blame the dev, not me!",
+    "I'm called AnswerNo for a reason... no idea.",
+    "Error 404: Brain cells not found for that question.",
+    "Too smart for me. Try asking me to tell a joke!",
+    "I could pretend to think, or I can just admit YuSoft didn't program this.",
+    "Hmm... my cheat sheet is blank on that one.",
+    "Ask me something easier, like 2 + 2!"
+  ];
+  let lastFallbackIndex = -1;
+
+  function getBotReply(rawText) {
+    const clean = rawText.toLowerCase().replace(/[?!.,']/g, "").trim();
+
+    if (exactBrain[clean]) return exactBrain[clean];
+
+    // Keyboard smash detector: long text with NO vowels OR ONLY vowels
+    if (clean.length > 4 && (!/[aeiou]/.test(clean) || /^[aeiou]+$/.test(clean))) {
+      return "Did your cat just walk across the keyboard? 🐈";
+    }
+
+    for (let item of keywordBrain) {
+      if (item.keys.every(word => clean.includes(word))) return item.answer;
+    }
+
+    if (clean.startsWith("i am ") || clean.startsWith("im ")) {
+      const feeling = clean.replace(/^i am |^im /, "");
+      return `Hi "${feeling}", I'm AnswerNo! 👋`;
+    }
+
+    let idx;
+    do {
+      idx = Math.floor(Math.random() * fallbacks.length);
+    } while (idx === lastFallbackIndex && fallbacks.length > 1);
+    lastFallbackIndex = idx;
+
+    return fallbacks[idx];
+  }
+
+  function sendMessage() {
+    const input = document.getElementById("userInput");
+    const text = input.value.trim();
+    if (!text) return;
+
+    const chat = chats.find(c => c.id === currentChatId);
+    if (chat.title === "New Chat") {
+      chat.title = text.slice(0, 24) + (text.length > 24 ? "..." : "");
+    }
+
+    playSFX("send");
+    chat.messages.push({ sender: "user", text });
+    renderBubble(text, "user");
+    saveChats();
+    input.value = "";
+
+    const typingBubble = showTyping();
+
+    setTimeout(() => {
+      typingBubble.remove();
+      const reply = getBotReply(text);
+      playSFX("receive");
+      chat.messages.push({ sender: "bot", text: reply });
+      renderBubble(reply, "bot");
+      saveChats();
+    }, thinkDelay);
+  }
+
+  function showTyping() {
+    const box = document.getElementById("messages");
+    const div = document.createElement("div");
+    div.className = "msg bot typing";
+    div.innerHTML = '<div class="dot"></div><div class="dot"></div><div class="dot"></div>';
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+    return div;
+  }
+
+  function renderBubble(text, sender) {
+    const box = document.getElementById("messages");
+    const div = document.createElement("div");
+    div.className = `msg ${sender}`;
+    div.textContent = text;
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  document.getElementById("userInput").addEventListener("keypress", e => {
+    if (e.key === "Enter") sendMessage();
+  });
+
+  // --- INITIALIZE APP ---
+  const savedTheme = localStorage.getItem("answerno_theme") || "default";
+  document.getElementById("themeSelect").value = savedTheme;
+  changeTheme(savedTheme);
+  document.getElementById("speedSelect").value = String(thinkDelay);
+  updateMuteUI();
+
+  if (chats.length === 0) {
+    startNewChat();
+  } else {
+    loadChat(chats[0].id);
+  }
+</script>
+
+</body>
+</html>
