@@ -1,7 +1,7 @@
 # answerno
 https://yusufcanavarixd.github.io/answerno/
 
-Inform 7 is nice. slow steps.
+Inform 7 is cool. slow steps it is but please don't hate on me. i use kubuntu btw.
 
 <img width="1308" height="717" alt="image" src="https://github.com/user-attachments/assets/ca4f3a48-3df6-4d11-be78-f573a229c8cb" />
 An ScreenShot Of The AI! if you Wanted It! ill add more answers later.
