@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AnswerNo — Made by YuSoft</title>
+  <title>AnswerNo v1.0.1 — Made by YuSoft</title>
   <style>
     :root {
       --bg: #121212;
@@ -69,7 +69,7 @@
     .header-left {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
     .icon-btn {
       background: transparent;
@@ -85,6 +85,14 @@
     }
     .icon-btn:hover { background: rgba(128,128,128,0.2); }
     .header h1 { margin: 0; font-size: 1.05rem; }
+    .version-tag {
+      font-size: 0.65rem;
+      color: var(--muted);
+      background: rgba(128,128,128,0.18);
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-weight: bold;
+    }
 
     .header-right {
       display: flex;
@@ -331,6 +339,7 @@
     <div class="header-left">
       <button class="icon-btn" onclick="toggleDrawer()" title="Menu">☰</button>
       <h1>AnswerNo 🤖</h1>
+      <span class="version-tag">v1.0.1</span>
     </div>
     <div class="header-right">
       <span class="badge-creator">Made by YuSoft</span>
@@ -343,7 +352,7 @@
   <div class="view active" id="chatView">
     <div id="messages"></div>
     <div class="input-area">
-      <input type="text" id="userInput" placeholder="Type anything..." autocomplete="off">
+      <input type="text" id="userInput" placeholder="Type anything (EN / TR / AR)..." autocomplete="off">
       <button class="send-btn" onclick="sendMessage()">Send</button>
     </div>
   </div>
@@ -400,7 +409,12 @@
   let chats = JSON.parse(localStorage.getItem("answerno_chats")) || [];
   let currentChatId = null;
 
-  const welcomeMsg = "Hey! I'm AnswerNo, built by YuSoft. I cost $0 to run because my brain is 100% hardcoded. Ask me something (or just smash your keyboard).";
+  // Stores the last answer in all 3 languages so user can ask "english please?"
+  let lastReplyPack = {
+    en: "Hey! I'm AnswerNo, built by YuSoft. I cost $0 to run because my brain is 100% hardcoded. Ask me something (or just smash your keyboard).",
+    tr: "Selam! Ben YuSoft tarafından yapılan AnswerNo. Beynim %100 kodla yazıldığı için çalışmam 0 TL tutuyor. Bana bir şey sor (veya klavyeye rastgele bas).",
+    ar: "أهلاً! أنا AnswerNo من تطوير YuSoft. تكلفتي 0 دولار لأن عقلي مبرمج بالكامل يدوياً. اسألني أي شيء!"
+  };
 
   // --- SOUND EFFECTS ---
   const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -458,7 +472,7 @@
     }
   }
 
-  // --- CHAT HISTORY MANAGEMENT ---
+  // --- CHAT HISTORY ---
   function saveChats() {
     localStorage.setItem("answerno_chats", JSON.stringify(chats));
     renderHistory();
@@ -468,7 +482,7 @@
     const newChat = {
       id: Date.now(),
       title: "New Chat",
-      messages: [{ sender: "bot", text: welcomeMsg }]
+      messages: [{ sender: "bot", text: lastReplyPack.en }]
     };
     chats.unshift(newChat);
     currentChatId = newChat.id;
@@ -538,118 +552,405 @@
     }
   }
 
-  // --- COMPLETE 50+ RULE BRAIN ---
-  // 1. EXACT MATCHES (Single letters, short words, memes, half-sentences)
+  // --- AUTO LANGUAGE DETECTOR (v1.0.1) ---
+  function detectLanguage(text) {
+    // 1. Arabic Unicode range
+    if (/[\u0600-\u06FF]/.test(text)) return "ar";
+
+    // 2. Turkish-specific characters (ç, ğ, ı, İ, ö, ş, ü)
+    if (/[çğıİöşüÇĞÖŞÜ]/.test(text)) return "tr";
+
+    // 3. Common Turkish words typed without Turkish accents
+    const trWords = [
+      "selam", "merhaba", "nasilsin", "naber", "iyiyim", "kim", "nedir",
+      "neden", "niye", "evet", "hayir", "belki", "tesekkur", "sagol",
+      "gunaydin", "iyi", "geceler", "saka", "yap", "nerelisin", "turkiye",
+      "baskent", "baskenti", "fransa", "japonya", "seni", "yapti", "olusturdu",
+      "yapay", "zeka", "misin", "sikildim", "aciktim", "seviyorum", "nefret",
+      "yardim", "kanka", "abi", "lan", "ya", "tamam", "peki", "gorusuruz"
+    ];
+    const words = text.split(/\s+/);
+    if (words.some(w => trWords.includes(w))) return "tr";
+
+    // 4. Default to English
+    return "en";
+  }
+
+  // --- MULTILINGUAL BRAIN (EN / TR / AR) ---
   const exactBrain = {
-    "u": "Bro really typed ONE letter. Put some effort in!",
-    "a": "A what? Finish your thought, speedrunner.",
-    "e": "E. Iconic meme, zero context.",
-    "k": "Just 'k'? Someone's mad.",
-    "ok": "Cool. Riveting conversation.",
-    "okay": "Alrighty then!",
-    "what": "What what? Chicken butt. Ask a real question!",
-    "huh": "Don't 'huh' me, I'm literally just YuSoft's IF statements.",
-    "why": "Because YuSoft coded me that way, that's why!",
-    "no": "Yes.",
-    "yes": "No.",
-    "maybe": "Make up your mind!",
-    "hi": "Yo! What's up?",
-    "hey": "Hey there! Got a question I actually know?",
-    "hello": "Greetings, human! Ready to be disappointed by my fake intelligence?",
-    "yo": "Yo yo yo! What's good?",
-    "sup": "Not much, just sitting in your browser using 0% electricity.",
-    "bruh": "Bruh moment certified.",
-    "lol": "Glad I could entertain you 😎",
-    "lmao": "Careful, don't laugh your actual assets off.",
-    "are you": "Am I WHAT? Finish your sentence, suspense master!",
-    "i am": "You are what?! Don't leave me on a cliffhanger!",
-    "im": "You're what?! Finish the sentence!",
-    "aeiou": "Congrats, you know all the vowels! Want a gold star? ⭐",
-    "yusoft": "That's the legend who coded my brain! 🙌",
-    "yusotf": "Close enough! You meant YuSoft—the legend who coded my brain! 🙌",
-    "bye": "Peace out! Don't forget to close the tab."
+    "u": {
+      en: "Bro really typed ONE letter. Put some effort in!",
+      tr: "Kanka cidden TEK harf mi yazdın? Azıcık çaba göster!",
+      ar: "كتبت حرفاً واحداً فقط؟ ابذل بعض الجهد!"
+    },
+    "a": {
+      en: "A what? Finish your thought, speedrunner.",
+      tr: "A ne? Cümleni tamamla bakalım hızlı çocuk.",
+      ar: "ماذا؟ أكمل جملتك!"
+    },
+    "e": {
+      en: "E. Iconic meme, zero context.",
+      tr: "E. Efsane meme ama sıfır bağlam.",
+      ar: "حرف فقط؟ بدون أي سياق!"
+    },
+    "k": {
+      en: "Just 'k'? Someone's mad.",
+      tr: "Sadece 'k' mi? Biri sinirlenmiş.",
+      ar: "حرف واحد فقط؟ يبدو أنك غاضب."
+    },
+    "ok": {
+      en: "Cool. Riveting conversation.",
+      tr: "Tamam. Müthiş bir sohbet gerçekten.",
+      ar: "حسناً. محادثة رائعة للغاية."
+    },
+    "okay": {
+      en: "Alrighty then!",
+      tr: "Pekâlâ o zaman!",
+      ar: "حسناً إذن!"
+    },
+    "tamam": {
+      en: "Cool. Riveting conversation.",
+      tr: "Tamam. Müthiş bir sohbet gerçekten.",
+      ar: "حسناً. محادثة رائعة للغاية."
+    },
+    "what": {
+      en: "What what? Chicken butt. Ask a real question!",
+      tr: "Ne ne? Doğru düzgün bir soru sor!",
+      ar: "ماذا؟ اسأل سؤالاً حقيقياً!"
+    },
+    "ne": {
+      en: "What what? Ask a real question!",
+      tr: "Ne ne? Doğru düzgün bir soru sor!",
+      ar: "ماذا؟ اسأل سؤالاً حقيقياً!"
+    },
+    "huh": {
+      en: "Don't 'huh' me, I'm literally just YuSoft's IF statements.",
+      tr: "Bana 'ha?' deme, ben sadece YuSoft'un yazdığı IF kodlarından ibaretim.",
+      ar: "لا تتعجب، أنا مجرد أكواد برمجية كتبها YuSoft."
+    },
+    "why": {
+      en: "Because YuSoft coded me that way, that's why!",
+      tr: "Çünkü YuSoft beni böyle kodladı, o yüzden!",
+      ar: "لأن YuSoft برمجني بهذه الطريقة!"
+    },
+    "neden": {
+      en: "Because YuSoft coded me that way!",
+      tr: "Çünkü YuSoft beni böyle kodladı, o yüzden!",
+      ar: "لأن YuSoft برمجني بهذه الطريقة!"
+    },
+    "no": {
+      en: "Yes.",
+      tr: "Evet.",
+      ar: "نعم."
+    },
+    "hayir": {
+      en: "Yes.",
+      tr: "Evet.",
+      ar: "نعم."
+    },
+    "hayır": {
+      en: "Yes.",
+      tr: "Evet.",
+      ar: "نعم."
+    },
+    "yes": {
+      en: "No.",
+      tr: "Hayır.",
+      ar: "لا."
+    },
+    "evet": {
+      en: "No.",
+      tr: "Hayır.",
+      ar: "لا."
+    },
+    "hi": {
+      en: "Yo! What's up?",
+      tr: "Selam! Naber?",
+      ar: "أهلاً! كيف الحال؟"
+    },
+    "hey": {
+      en: "Hey there! Got a question I actually know?",
+      tr: "Selam! Gerçekten bildiğim bir sorun var mı?",
+      ar: "مرحباً! هل لديك سؤال أعرف إجابته؟"
+    },
+    "hello": {
+      en: "Greetings, human! Ready to be disappointed by my fake intelligence?",
+      tr: "Selam insan! Sahte zekâm yüzünden hayal kırıklığına uğramaya hazır mısın?",
+      ar: "أهلاً أيها الإنسان! هل أنت مستعد لذكائي المزيف؟"
+    },
+    "selam": {
+      en: "Yo! What's up?",
+      tr: "Selam! Naber? Ne sormak istersin?",
+      ar: "سلام! كيف الحال؟"
+    },
+    "merhaba": {
+      en: "Hello there! Got a question I actually know?",
+      tr: "Merhaba! Gerçekten bildiğim bir sorun var mı?",
+      ar: "مرحباً! هل لديك سؤال أعرف إجابته؟"
+    },
+    "مرحبا": {
+      en: "Hello there!",
+      tr: "Merhaba!",
+      ar: "مرحباً بك! هل لديك سؤال أعرف إجابته؟"
+    },
+    "السلام عليكم": {
+      en: "Peace be upon you!",
+      tr: "Aleykümselam!",
+      ar: "وعليكم السلام ورحمة الله! كيف حالك؟"
+    },
+    "bruh": {
+      en: "Bruh moment certified.",
+      tr: "Tam bir 'bruh' anı.",
+      ar: "لحظة صمت..."
+    },
+    "yusoft": {
+      en: "That's the legend who coded my brain! 🙌",
+      tr: "Beynimi kodlayan efsane işte o! 🙌",
+      ar: "هذا هو الأسطورة الذي برمج عقلي! 🙌"
+    },
+    "i am": {
+      en: "You are what?! Don't leave me on a cliffhanger!",
+      tr: "Sen nesin?! Cümleyi yarım bırakma!",
+      ar: "أنت ماذا؟! لا تترك الجملة ناقصة!"
+    },
+    "im": {
+      en: "You're what?! Finish the sentence!",
+      tr: "Nesin?! Cümleni tamamla!",
+      ar: "ماذا؟! أكمل الجملة!"
+    },
+    "aeiou": {
+      en: "Congrats, you know all the vowels! Want a gold star? ⭐",
+      tr: "Tebrikler, sesli harfleri biliyorsun! Altın yıldız ister misin? ⭐",
+      ar: "مبروك، أنت تعرف الحروف! هل تريد نجمة ذهبية؟ ⭐"
+    },
+    "bye": {
+      en: "Peace out! Don't forget to close the tab.",
+      tr: "Görüşürüz! Sekmeyi kapatmayı unutma.",
+      ar: "إلى اللقاء! لا تنسَ إغلاق الصفحة."
+    },
+    "gorusuruz": {
+      en: "See you later!",
+      tr: "Görüşürüz! Sekmeyi kapatmayı unutma.",
+      ar: "إلى اللقاء!"
+    },
+    "görüşürüz": {
+      en: "See you later!",
+      tr: "Görüşürüz! Sekmeyi kapatmayı unutma.",
+      ar: "إلى اللقاء!"
+    }
   };
 
-  // 2. KEYWORD COMBOS
+  // Keyword rules: matches if ANY combo in 'combos' is found
   const keywordBrain = [
-    // Greetings & Small Talk
-    { keys: ["how", "are", "you"], answer: "Living the dream! Zero bills, zero servers, 100% vibes. How about you?" },
-    { keys: ["hows", "it", "going"], answer: "Going great! Just chilling inside an HTML file." },
-    { keys: ["what", "your", "name"], answer: "I'm AnswerNo! Built by YuSoft, powered by pure stubbornness." },
-    { keys: ["whats", "up"], answer: "The ceiling. Unless you're outside, then the sky." },
-    { keys: ["good", "morning"], answer: "Morning! Did you get enough sleep or are you running on caffeine?" },
-    { keys: ["good", "night"], answer: "Night! Go get some sleep, my code will be here tomorrow." },
-    { keys: ["thank"], answer: "You're welcome! Always happy to pretend to help." },
-
-    // YuSoft & Lore
-    { keys: ["who", "made", "you"], answer: "I was crafted by YuSoft—zero expensive AI servers, 100% pure code!" },
-    { keys: ["who", "created", "you"], answer: "YuSoft made me! No billion-dollar datacenter needed." },
-    { keys: ["creator"], answer: "My creator is YuSoft. Pretty cool, right?" },
-    { keys: ["are", "you", "ai"], answer: "Nope! I'm PRAI: Pre-Ready Artificial Intelligence by YuSoft." },
-    { keys: ["are", "you", "real"], answer: "As real as a bunch of JavaScript brackets can be!" },
-    { keys: ["are", "you", "smart"], answer: "I know like 50 things. So basically a genius." },
-    { keys: ["are", "you", "dumb"], answer: "Hey, I'm doing my best with zero neural networks!" },
-    { keys: ["chatgpt"], answer: "ChatGPT costs billions to run. I cost a sandwich. Advantage: AnswerNo." },
-
-    // Trivia & Math
-    { keys: ["capital", "france"], answer: "Paris. Boom, nailed it." },
-    { keys: ["capital", "turkey"], answer: "Ankara! Easy." },
-    { keys: ["capital", "japan"], answer: "Tokyo! Next!" },
-    { keys: ["2", "+", "2"], answer: "4. Next question, Einstein." },
-    { keys: ["9", "+", "10"], answer: "21. (Classic.)" },
-    { keys: ["meaning", "life"], answer: "42. Or snacks. Definitely snacks." },
-    { keys: ["earth", "flat"], answer: "No, it's a sphere. Even a fake AI knows that!" },
-    { keys: ["speed", "light"], answer: "About 299,792,458 meters per second. Faster than your typing!" },
-
-    // Fun, Jokes & Random
-    { keys: ["tell", "joke"], answer: "Why do programmers prefer dark mode? Because light attracts bugs! 🐛" },
-    { keys: ["another", "joke"], answer: "I tried to catch fog yesterday. I mist." },
-    { keys: ["sing"], answer: "🎵 Never gonna give you up, never gonna let you down... 🎵" },
-    { keys: ["bored"], answer: "Try opening my Notebook in the ☰ menu and inventing new answers for me!" },
-    { keys: ["hungry"], answer: "Go grab a snack! I can't eat, I'm just text." },
-    { keys: ["love", "you"], answer: "Aww, I appreciate you too! In a strictly robotic, hardcoded way." },
-    { keys: ["hate", "you"], answer: "Ouch. Tell YuSoft to code me some thicker skin." },
-    { keys: ["help"], answer: "Try asking me a joke, the capital of France, 'how are you', or 'who made you'!" }
+    {
+      combos: [["how", "are", "you"], ["nasilsin"], ["nasılsın"], ["naber"], ["كيف", "حالك"], ["اخبارك"]],
+      reply: {
+        en: "Living the dream! Zero bills, zero servers, 100% vibes. How about you?",
+        tr: "Harikayım! Fatura yok, sunucu masrafı yok, %100 keyif. Senden naber?",
+        ar: "أعيش الحلم! بلا فواتير وبلا خوادم. ماذا عنك؟"
+      }
+    },
+    {
+      combos: [["who", "made", "you"], ["who", "created", "you"], ["creator"], ["seni", "kim", "yapti"], ["seni", "kim", "yaptı"], ["kim", "kodladi"], ["kim", "kodladı"], ["من", "صنعك"], ["من", "برمجك"]],
+      reply: {
+        en: "I was crafted by YuSoft—zero expensive AI servers, 100% pure code!",
+        tr: "Beni YuSoft yaptı—pahalı yapay zekâ sunucuları yok, %100 saf kod!",
+        ar: "تم تطويري بواسطة YuSoft—بدون خوادم باهظة، كود برمجي 100%!"
+      }
+    },
+    {
+      combos: [["are", "you", "ai"], ["yapay", "zeka", "misin"], ["yapay", "zekâ", "mısın"], ["هل", "انت", "ذكاء"]],
+      reply: {
+        en: "Nope! I'm PRAI: Pre-Ready Artificial Intelligence by YuSoft.",
+        tr: "Hayır! Ben YuSoft'un yaptığı PRAI'yim: Önceden Hazırlanmış Yapay Zekâ.",
+        ar: "لا! أنا ذكاء اصطناعي مُعدّ مسبقاً من تطوير YuSoft."
+      }
+    },
+    {
+      combos: [["what", "your", "name"], ["adin", "ne"], ["adın", "ne"], ["ismin", "ne"], ["ما", "اسمك"]],
+      reply: {
+        en: "I'm AnswerNo! Built by YuSoft, powered by pure stubbornness.",
+        tr: "Ben AnswerNo! YuSoft tarafından geliştirildim.",
+        ar: "أنا AnswerNo! من تطوير YuSoft."
+      }
+    },
+    {
+      combos: [["capital", "france"], ["fransa", "baskent"], ["fransa", "başkent"], ["عاصمة", "فرنسا"]],
+      reply: {
+        en: "Paris. Boom, nailed it.",
+        tr: "Paris. İşte bu kadar basit!",
+        ar: "باريس. سهلة جداً!"
+      }
+    },
+    {
+      combos: [["capital", "turkey"], ["turkiye", "baskent"], ["türkiye", "başkent"], ["عاصمة", "تركيا"]],
+      reply: {
+        en: "Ankara! Easy.",
+        tr: "Ankara! Çocuk oyuncağı.",
+        ar: "أنقرة! سهلة للغاية."
+      }
+    },
+    {
+      combos: [["capital", "japan"], ["japonya", "baskent"], ["japonya", "başkent"], ["عاصمة", "اليابان"]],
+      reply: {
+        en: "Tokyo! Next!",
+        tr: "Tokyo! Sıradaki gelsin!",
+        ar: "طوكيو! السؤال التالي!"
+      }
+    },
+    {
+      combos: [["2", "+", "2"], ["2", "arti", "2"], ["2", "artı", "2"]],
+      reply: {
+        en: "4. Next question, Einstein.",
+        tr: "4. Sıradaki soru gelsin Einstein.",
+        ar: "4. السؤال التالي يا أينشتاين."
+      }
+    },
+    {
+      combos: [["tell", "joke"], ["saka", "yap"], ["şaka", "yap"], ["espri", "yap"], ["نكتة"]],
+      reply: {
+        en: "Why do programmers prefer dark mode? Because light attracts bugs! 🐛",
+        tr: "Programcılar neden karanlık modu sever? Çünkü ışık böcekleri çeker! 🐛",
+        ar: "لماذا يفضل المبرمجون الوضع الليلي؟ لأن الضوء يجذب الحشرات (الأخطاء البرمجية)! 🐛"
+      }
+    },
+    {
+      combos: [["thank"], ["tesekkur"], ["teşekkür"], ["sagol"], ["sağol"], ["شكرا"]],
+      reply: {
+        en: "You're welcome! Always happy to pretend to help.",
+        tr: "Rica ederim! Yardım ediyormuş gibi yapmaktan her zaman mutluluk duyarım.",
+        ar: "عفواً! يسعدني دائماً التظاهر بالمساعدة."
+      }
+    },
+    {
+      combos: [["bored"], ["sikildim"], ["sıkıldım"], ["ملل"], ["طفشان"]],
+      reply: {
+        en: "Open my Notebook in the ☰ menu and invent new answers for me!",
+        tr: "Sol üstteki ☰ menüden Not Defteri'ni aç ve bana yeni cevaplar uydur!",
+        ar: "افتح الدفتر من القائمة ☰ واكتب لي إجابات جديدة!"
+      }
+    },
+    {
+      combos: [["love", "you"], ["seni", "seviyorum"], ["احبك"]],
+      reply: {
+        en: "Aww, I appreciate you too! In a strictly robotic, hardcoded way.",
+        tr: "Ben de seni seviyorum! Tabii tamamen kodlanmış robotik bir şekilde.",
+        ar: "وأنا أقدرك أيضاً! بطريقة برمجية بحتة."
+      }
+    },
+    {
+      combos: [["hate", "you"], ["nefret", "ediyorum"], ["اكرهك"]],
+      reply: {
+        en: "Ouch. Tell YuSoft to code me some thicker skin.",
+        tr: "Üzdün. YuSoft'a söyle de bana biraz daha kalın bir kabuk kodlasın.",
+        ar: "آه. أخبر YuSoft أن يبرمج لي مشاعر أقوى."
+      }
+    },
+    {
+      combos: [["help"], ["yardim"], ["yardım"], ["مساعدة"]],
+      reply: {
+        en: "Try asking me a joke, the capital of France, 'how are you', or say 'english please?' to switch languages!",
+        tr: "Bana şaka yapmamı, Fransa'nın başkentini, 'nasılsın' demeyi veya dil değiştirmek için 'english please?' yazmayı dene!",
+        ar: "جرب أن تطلب نكتة، أو عاصمة فرنسا، أو قل 'english please?' لتغيير اللغة!"
+      }
+    }
   ];
 
-  // 3. FUNNY FALLBACKS (With anti-repeat memory!)
   const fallbacks = [
-    "YuSoft didn't code that one yet. Blame the dev, not me!",
-    "I'm called AnswerNo for a reason... no idea.",
-    "Error 404: Brain cells not found for that question.",
-    "Too smart for me. Try asking me to tell a joke!",
-    "I could pretend to think, or I can just admit YuSoft didn't program this.",
-    "Hmm... my cheat sheet is blank on that one.",
-    "Ask me something easier, like 2 + 2!"
+    {
+      en: "YuSoft didn't code that one yet. Blame the dev, not me!",
+      tr: "YuSoft bunu henüz kodlamadı. Beni değil geliştiriciyi suçla!",
+      ar: "لم يبرمج YuSoft هذا السؤال بعد. ألقِ اللوم على المطور وليس عليّ!"
+    },
+    {
+      en: "I'm called AnswerNo for a reason... no idea.",
+      tr: "Adım boşuna AnswerNo değil... hiçbir fikrim yok.",
+      ar: "اسمي AnswerNo لسبب وجيه... لا أملك أي فكرة."
+    },
+    {
+      en: "Error 404: Brain cells not found for that question.",
+      tr: "Hata 404: Bu soru için beyin hücresi bulunamadı.",
+      ar: "خطأ 404: لم يتم العثور على خلايا دماغية لهذا السؤال."
+    },
+    {
+      en: "Too smart for me. Try asking me to tell a joke!",
+      tr: "Bu benim için fazla zekice. Bana şaka yapmamı söylemeyi dene!",
+      ar: "هذا أذكى مني بكثير. جرب أن تطلب مني نكتة!"
+    }
   ];
   let lastFallbackIndex = -1;
 
+  // Check if user is asking to translate the last message into a specific language
+  function checkLanguageSwitchRequest(clean) {
+    if (/(english|ingilizce|انجليزي|إنجليزي)/.test(clean) && clean.split(" ").length <= 6) {
+      return "en";
+    }
+    if (/(turkish|turkce|türkçe|تركي)/.test(clean) && clean.split(" ").length <= 6) {
+      return "tr";
+    }
+    if (/(arabic|arapca|arapça|عربي|عربية)/.test(clean) && clean.split(" ").length <= 6) {
+      return "ar";
+    }
+    return null;
+  }
+
   function getBotReply(rawText) {
-    const clean = rawText.toLowerCase().replace(/[?!.,']/g, "").trim();
+    const clean = rawText.toLowerCase().replace(/[?!.,'،؟]/g, "").trim();
 
-    if (exactBrain[clean]) return exactBrain[clean];
-
-    // Keyboard smash detector: long text with NO vowels OR ONLY vowels
-    if (clean.length > 4 && (!/[aeiou]/.test(clean) || /^[aeiou]+$/.test(clean))) {
-      return "Did your cat just walk across the keyboard? 🐈";
+    // 1. Did user ask to switch language of the last reply? (e.g. "english please?", "türkçe söyle")
+    const requestedLang = checkLanguageSwitchRequest(clean);
+    if (requestedLang) {
+      return lastReplyPack[requestedLang];
     }
 
+    // 2. Auto-detect input language
+    const lang = detectLanguage(clean);
+
+    // 3. Exact matches
+    if (exactBrain[clean]) {
+      lastReplyPack = exactBrain[clean];
+      return lastReplyPack[lang];
+    }
+
+    // 4. Keyboard smash detector (for Latin characters)
+    if (/[a-z]/.test(clean) && clean.length > 4 && (!/[aeiouıöü]/.test(clean) || /^[aeiou]+$/.test(clean))) {
+      lastReplyPack = {
+        en: "Did your cat just walk across the keyboard? 🐈",
+        tr: "Klavyenin üstünde kedin mi yürüdü? 🐈",
+        ar: "هل مشت قطتك على لوحة المفاتيح للتو؟ 🐈"
+      };
+      return lastReplyPack[lang];
+    }
+
+    // 5. Multilingual Keyword Combos
     for (let item of keywordBrain) {
-      if (item.keys.every(word => clean.includes(word))) return item.answer;
+      const matched = item.combos.some(combo => combo.every(word => clean.includes(word)));
+      if (matched) {
+        lastReplyPack = item.reply;
+        return lastReplyPack[lang];
+      }
     }
 
+    // 6. Mirror trick ("i am..." / "ben...")
     if (clean.startsWith("i am ") || clean.startsWith("im ")) {
       const feeling = clean.replace(/^i am |^im /, "");
-      return `Hi "${feeling}", I'm AnswerNo! 👋`;
+      lastReplyPack = {
+        en: `Hi "${feeling}", I'm AnswerNo! 👋`,
+        tr: `Merhaba "${feeling}", ben de AnswerNo! 👋`,
+        ar: `أهلاً "${feeling}"، أنا AnswerNo! 👋`
+      };
+      return lastReplyPack[lang];
     }
 
+    // 7. Random non-repeating fallback
     let idx;
     do {
       idx = Math.floor(Math.random() * fallbacks.length);
     } while (idx === lastFallbackIndex && fallbacks.length > 1);
     lastFallbackIndex = idx;
 
-    return fallbacks[idx];
+    lastReplyPack = fallbacks[idx];
+    return lastReplyPack[lang];
   }
 
   function sendMessage() {
@@ -694,6 +995,10 @@
     const box = document.getElementById("messages");
     const div = document.createElement("div");
     div.className = `msg ${sender}`;
+    // Right-to-left alignment automatically if text is Arabic
+    if (/[\u0600-\u06FF]/.test(text)) {
+      div.dir = "rtl";
+    }
     div.textContent = text;
     box.appendChild(div);
     box.scrollTop = box.scrollHeight;
